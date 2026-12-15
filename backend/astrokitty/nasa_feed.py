@@ -72,12 +72,29 @@ def solar_flares(key: str, today: dt.date, fetch=get_json) -> list[dict]:
     return flares[:10]
 
 
-def build(previous: dict, key: str, today: dt.date, fetch=get_json) -> tuple[dict, list[str]]:
+# The cities on the Sky Tonight page (dist/sky.js): space station flyovers are worked out for each
+# one every day, so the page works without a backend.
+CITIES = [("Khulna", 22.82, 89.55), ("Dhaka", 23.81, 90.41), ("Chattogram", 22.36, 91.78), ("Rajshahi", 24.37, 88.6),
+          ("Sylhet", 24.9, 91.87), ("Kolkata", 22.57, 88.36), ("London", 51.51, -0.13), ("New York", 40.71, -74.01),
+          ("Tokyo", 35.68, 139.69), ("Sydney", -33.87, 151.21)]
+
+
+def iss_flyovers(now: dt.datetime, tle_loader=None, days: float = 4.0) -> dict:
+    from . import sky
+
+    tle = (tle_loader or sky.fetch_iss_tle)()
+    return {"computed": now.isoformat(timespec="minutes"),
+            "cities": {name: sky.iss_passes(tle, lat, lon, now, days=days) for name, lat, lon in CITIES}}
+
+
+def build(previous: dict, key: str, today: dt.date, fetch=get_json, tle_loader=None) -> tuple[dict, list[str]]:
     feed = dict(previous)
     errors = []
+    now = dt.datetime.now(dt.timezone.utc)
     for name, job in (("apod", lambda: apod(key, fetch)),
                       ("mars_images", lambda: mars_images(fetch)),
-                      ("solar_flares", lambda: solar_flares(key, today, fetch))):
+                      ("solar_flares", lambda: solar_flares(key, today, fetch)),
+                      ("iss", lambda: iss_flyovers(now, tle_loader))):
         try:
             feed[name] = job()
         except Exception as err:  # keep the last good copy of this section
