@@ -30,8 +30,10 @@ export function online(){
     try{
       const base=await apiBase();
       const ctrl=new AbortController();const timer=setTimeout(()=>ctrl.abort(),4000);
-      const r=await fetch(`${base}/api/health`,{signal:ctrl.signal});clearTimeout(timer);
-      return r.ok?await r.json():null;
+      try{
+        const r=await fetch(`${base}/api/health`,{signal:ctrl.signal});
+        return r.ok?await r.json():null;
+      }finally{clearTimeout(timer);}
     }catch{return null;}
   })();
   return healthPromise;
@@ -52,7 +54,12 @@ export async function api(path,{method='GET',body,auth=true,raw=false}={}){
 }
 
 // Joining needs no personal details: the server gives a generated kitty name.
-export async function ensurePlayer(classCode=null){
+let playerPromise;
+export function ensurePlayer(classCode=null){
+  playerPromise??=loadPlayer(classCode).finally(()=>{playerPromise=null;});
+  return playerPromise;
+}
+async function loadPlayer(classCode){
   if(!(await online()))return null;
   const saved=me();
   if(saved.token){
@@ -69,13 +76,54 @@ export async function joinClass(code){
   writeJSON(STORE,{...me(),player});return player;
 }
 
-// Offline queue: [{path, body}]
-export function queue(path,body){const q=readJSON(QUEUE,[]);q.push({path,body});writeJSON(QUEUE,q.slice(-50));}
-export async function flushQueue(){
-  if(!(await online())||!me().token)return 0;
-  const q=readJSON(QUEUE,[]);const left=[];let sent=0;
-  for(const item of q){try{await api(item.path,{method:'POST',body:item.body});sent++;}catch(err){if(!err.status||err.status>=500)left.push(item);}}
-  writeJSON(QUEUE,left);return sent;
+// Keep separate attempts distinct even when their answers are identical.
+function attemptId(){
+  return crypto.getRandomValues(new Uint32Array(4)).join('-');
+}
+export function queue(path,body){
+  const pending=readJSON(QUEUE,[]);
+  pending.push({id:attemptId(),path,body});
+  writeJSON(QUEUE,pending.slice(-50));
+}
+
+async function sendPending(){
+  if(!readJSON(QUEUE,[]).length || !(await online()))return 0;
+  if(!me().token){
+    try{await ensurePlayer();}catch{return 0;}
+    if(!me().token)return 0;
+  }
+
+  const pending=readJSON(QUEUE,[]);
+  // Upgrade scores saved by older versions before the first network request.
+  if(pending.some(item=>!item.id)){
+    for(const item of pending)item.id??=attemptId();
+    writeJSON(QUEUE,pending);
+  }
+  let sent=0;
+  for(const item of pending){
+    try{
+      await api(item.path,{method:'POST',body:item.body});
+      sent++;
+    }catch(err){
+      if(!err.status || err.status===401 || err.status===408 || err.status===429 || err.status>=500)break;
+      // Discard permanently rejected attempts, such as an expired daily challenge.
+    }
+    // A new score may have been queued while the request was in flight.
+    const current=readJSON(QUEUE,[]);
+    writeJSON(QUEUE,current.filter(entry=>entry.id!==item.id));
+  }
+  return sent;
+}
+
+let flushPromise;
+export function flushQueue(){
+  // Share a running sync on this page and serialize tabs sharing localStorage.
+  if(!flushPromise){
+    const locks=globalThis.navigator?.locks;
+    const work=locks ? locks.request(QUEUE,sendPending).catch(()=>0) : sendPending();
+    flushPromise=work.finally(()=>{flushPromise=null;});
+  }
+  return flushPromise;
 }
 export async function submit(path,body){
   if(await online()){try{await ensurePlayer();return await api(path,{method:'POST',body});}catch(err){if(err.status&&err.status<500)throw err;}}
@@ -102,4 +150,5 @@ if(typeof document!=='undefined')document.addEventListener('click',e=>{
   for(const t of document.querySelectorAll('[data-sound-toggle]')){t.setAttribute('aria-pressed',String(on));t.innerHTML=speaker(on);}
   if(on)globalThis.astroSound?.play('toggle-switch-on');else try{speechSynthesis.cancel();}catch{}
 });
-window.addEventListener('online',()=>{healthPromise=null;flushQueue();});
+window.addEventListener('online',()=>{healthPromise=null;return flushQueue();});
+if(readJSON(QUEUE,[]).length)flushQueue();
