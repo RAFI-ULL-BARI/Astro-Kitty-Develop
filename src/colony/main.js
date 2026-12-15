@@ -437,6 +437,9 @@ function eventStarted(e) {
     fx.target = [Math.cos(a) * r, Math.sin(a) * r]
     fx.from = [fx.target[0] + 160, 140, fx.target[1] - 120]
   }
+  if (e.id === 'solarFlare') audio.flare()
+  if (e.id === 'coldSnap') audio.creak()
+  if (e.id === 'dustStorm' || e.id === 'dustDevilClean') audio.gust()
   if (e.id === 'roverStuck') world.patrol?.setStuck(true)
   if (e.id === 'powerSurge') save.base.breakers = false
   if (e.id === 'dustDevilClean') {
@@ -502,6 +505,8 @@ function resolveEvent(e, reward = {science: 2}) {
 }
 
 function burst(x, y, z, color, count = 20, opts = {}) {
+  const near = Math.max(0, 1 - Math.hypot(x - player.x, z - player.z) / 40)
+  if (near > 0) audio.particles(['#ffe08a', '#7ef4e0', '#9bd36a', '#f7c873'].includes(color) ? 'sparkle' : 'dust', 0.4 + near * 0.6)
   if (save.settings.reduced) return
   world.bursts.emit(x, y, z, {count, color, speed: 3, life: 0.9, size: 0.12, gravity: -3, ...opts})
 }
@@ -814,7 +819,12 @@ function frame(now) {
   const pixel = renderer.getPixelRatio()
   w.wind.pixel.value = pixel
   w.devils.update(dt, time, {avoid: w.home ? w.placed.map(m => ({x: m.x, z: m.z, r: (m.r ?? 10) + 6})) : [], reduced, pixel})
-  for (const d of w.devils.devils) d.pts.visible = storm < 0.4 && !player.underground
+  let devilNear = 0
+  for (const d of w.devils.devils) {
+    d.pts.visible = storm < 0.4 && !player.underground
+    if (d.pts.visible) devilNear = Math.max(devilNear, 1 - Math.hypot(d.x - player.x, d.z - player.z) / 35)
+  }
+  audio.devil(region ? devilNear * 0.2 : devilNear)
   w.bursts.update(dt, pixel)
   if (w.home) updateBase(dt, night, storm, reduced)
   else updateSite(dt, reduced)
@@ -990,7 +1000,7 @@ function updatePlayer(dt, inp, reduced) {
   player.vy -= g * dt * (w.site.moon ? 0.7 : 1.6)
   player.y += player.vy * dt
   if (player.y <= ground) {
-    if (!player.grounded && player.vy < -3) { audio.thump(); if (!region) burst(player.x, ground + 0.1, player.z, '#c48a64', 10, {speed: 1.5, gravity: -1, size: 0.2, life: 0.8}) }
+    if (!player.grounded && player.vy < -3) { audio.thump(); if (!region) audio.particles('dust'); if (!region) burst(player.x, ground + 0.1, player.z, '#c48a64', 10, {speed: 1.5, gravity: -1, size: 0.2, life: 0.8}) }
     player.y = player.grounded ? damp(player.y, ground, 18, dt) : ground
     player.vy = 0
     player.grounded = true
@@ -1012,6 +1022,7 @@ function updatePlayer(dt, inp, reduced) {
     const key = spotKey(s)
     if (hold.id !== key) hold = {id: key, t: 0}
     hold.t += dt * (save.base.built.includes('printer') ? 1.4 : 1)
+    audio.tick(Math.min(1, hold.t / 1.1))
     if (!reduced && Math.random() < 0.3) w.bursts.emit(s.x, player.y + 1, s.z, {count: 1, color: s.id === 'leak' ? '#ffd27a' : '#fff1d0', speed: 2, life: 0.4, size: 0.06})
     if (hold.t >= 1.1) { hold = {id: null, t: 0}; useSpot(s) }
   } else hold = {id: null, t: 0}
@@ -1109,6 +1120,8 @@ function updateSite(dt, reduced) {
   if (w.hazards.geysers) for (const g of w.hazards.geysers) {
     const cycle = (time + g.phase) % 14
     const erupting = cycle < 3
+    const gd = Math.hypot(player.x - g.x, player.z - g.z)
+    if (cycle < 0.2 && gd < 45) audio.geyser(1 - gd / 45)
     if (erupting && !reduced) w.bursts.emit(g.x, w.terrainHeight(g.x, g.z), g.z, {count: 4, color: '#3a3030', speed: 9, up: 1.4, gravity: -3, life: 2.2, size: 0.4, grow: 0.6, spread: 0.15})
     const d = Math.hypot(player.x - g.x, player.z - g.z)
     if (erupting && d < 4 && player.mode === 'walk') {
@@ -1130,7 +1143,7 @@ function updateSite(dt, reduced) {
       w.scene.add(rock)
       rf.rocks.push({mesh: rock, vz: -side * 6, life: 10})
       hud.toast(lang === 'bn' ? '⚠️ পাথর গড়িয়ে পড়ছে!' : '⚠️ Rockfall!')
-      audio.thump()
+      audio.rumble()
     }
     for (const r of rf.rocks) {
       r.life -= dt
@@ -1175,6 +1188,7 @@ function updateEffects(dt, reduced) {
     }
     if (e.id === 'meteorite' && fx.target && !fx.landed) {
       const k = clamp((time - fx.started) / 3, 0, 1)
+      if (k > 0.27 && !fx.whoosh) { fx.whoosh = true; audio.meteor() }
       fx.mesh ??= (() => { const m = glow('#ffd27a', 6, 1); w.scene.add(m); return m })()
       const [x, z] = fx.target, gy = w.terrainHeight(x, z)
       fx.mesh.position.set(lerp(fx.from[0], x, k), lerp(fx.from[1], gy + 0.5, k), lerp(fx.from[2], z, k))

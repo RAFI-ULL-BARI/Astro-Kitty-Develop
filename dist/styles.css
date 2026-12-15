@@ -296,3 +296,15 @@ button,[role=button],summary,canvas,.walk-stage,.walk-action,.surface-controls,.
  .title-screen .start-actions>*{min-height:44px}
  .title-screen .more-menu{margin-top:6px}
 }
+
+/* Home: the other games, always visible under the start buttons */
+.home-games{margin-top:12px;max-width:min(600px,calc(100vw - 40px))}
+.home-games .pick-label{display:block;margin-bottom:8px}
+.home-game-row{display:flex;flex-wrap:wrap;gap:8px}
+.home-game{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:6px 13px 6px 9px;border-radius:16px;background:#1d2d4acc;border:1px solid #bdc4dc40;color:var(--cream);text-decoration:none;font-size:14px;font-weight:700;box-shadow:0 6px 18px #0911242e;transition:transform .15s,background .15s;white-space:nowrap}
+.home-game b{font-size:22px;line-height:1}
+.home-game:hover,.home-game:focus-visible{transform:translateY(-2px);background:#2c4069}
+.home-game.star{background:linear-gradient(135deg,#5b3426e6,#2b3f63e6);border-color:#f7c87399}
+@media(max-width:700px){.home-game-row{flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px;margin-right:-20px;padding-right:20px;-webkit-overflow-scrolling:touch}.home-game{scroll-snap-align:start;flex:0 0 auto}.home-games{margin-top:10px;max-width:calc(100vw - 30px)}}
+@media(max-height:780px) and (min-width:701px){.home-games .pick-label{margin-bottom:5px}.home-game-row{gap:6px}.home-game{min-height:40px;font-size:13px}.home-game b{font-size:19px}.title-screen .more-menu{margin-top:6px}.title-screen .more-menu summary{min-height:30px}}
+.title-screen:not(.hidden){bottom:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:18px;scrollbar-width:thin}

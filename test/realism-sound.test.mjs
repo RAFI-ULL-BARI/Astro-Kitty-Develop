@@ -58,3 +58,11 @@ test('world sounds and surface textures used by the 3D worlds exist', async () =
   for (const set of sets) for (const kind of ['albedo', 'normal']) assert.ok((await stat(new URL(`world/assets/tex/${set}_${kind}.webp`, dist))).size > 1000, set);
   assert.ok((await stat(new URL('world/assets/tex/grime.webp', dist))).size > 1000);
 });
+
+test('the home page shows every game, not hidden in the More menu', async () => {
+  const html = await readFile(new URL('index.html', dist), 'utf8');
+  const games = html.match(/<nav class="home-games"[\s\S]*?<\/nav>/)[0];
+  for (const href of ['./world/colony.html', './world/mars-explorer.html?play=1', './kitty-code.html', './quiz.html', './hub.html']) assert.ok(games.includes(`href="${href}"`), href);
+  const more = html.match(/<details class="more-menu">[\s\S]*?<\/details>/)[0];
+  assert.ok(!more.includes('colony.html'));
+});

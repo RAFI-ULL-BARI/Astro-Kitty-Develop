@@ -266,6 +266,61 @@ def oneshots():
     save("drill", norm(spectral(drill, 60, 3500), 0.45))
 
 
+# --- weather and particles -------------------------------------------------------------------------
+def weather():
+    # dust storm: a deep roar of wind with sand hissing against the suit (seamless)
+    L = 8.0
+    tt = t(L)
+    roar = spectral(seamless_noise(L), 40, 700, slope=-2)
+    sand = spectral(seamless_noise(L), 2000, 7000) * 0.35
+    surge = 0.6 + 0.25 * np.sin(2 * np.pi * 2 * tt / L) + 0.15 * np.sin(2 * np.pi * 5 * tt / L + 1)
+    save("storm-loop", norm((roar + sand * (0.5 + 0.5 * surge)) * surge, 0.6), loop=True)
+    # one gust of wind
+    tt = t(1.8)
+    gust = spectral(rng.normal(0, 1, len(tt)), 150, 1400) * np.sin(np.pi * np.clip(tt / 1.8, 0, 1)) ** 2
+    save("gust", norm(gust, 0.5))
+    # a dust devil: whirling wind that rises and falls (seamless)
+    L = 3.0
+    tt = t(L)
+    whirl = spectral(seamless_noise(L), 250, 2200) * (0.55 + 0.45 * np.sin(2 * np.pi * 4 * tt / L)) + spectral(seamless_noise(L), 60, 300) * 0.6
+    save("devil-loop", norm(whirl, 0.5), loop=True)
+    # meteorite: a falling whoosh and a heavy impact
+    x = np.zeros(int(SR * 3.2))
+    tt = t(2.2)
+    place(x, spectral(rng.normal(0, 1, len(tt)), 300, 3500) * (tt / 2.2) ** 3 * 0.8, 0)
+    place(x, thud(55, 1.0, 0.25) * 1.2 + grains(1.0, 200, 0.15, 200, 2500) * 1.5, 2.2)
+    save("meteor", norm(x, 0.7))
+    # rockfall rumble
+    x = thud(45, 2.0, 0.5, drop=0.1) + grains(2.0, 260, 0.5, 120, 1800) * 2.0
+    save("rumble", norm(spectral(x, 30, 2000), 0.65))
+    # geyser: a sudden jet of gas
+    tt = t(2.2)
+    jet = spectral(rng.normal(0, 1, len(tt)), 700, 6000) * np.clip(tt / 0.05, 0, 1) * np.exp(-np.maximum(tt - 0.6, 0) / 0.6)
+    save("geyser", norm(jet, 0.5))
+    # solar flare warning: an electric hum with crackles
+    tt = t(2.5)
+    hum = sum(np.sin(2 * np.pi * 120 * k * tt) / k for k in (1, 2, 3, 5)) * np.sin(np.pi * tt / 2.5)
+    crackle = np.zeros(len(tt))
+    for _ in range(60):
+        c = rng.normal(0, 1, int(SR * 0.002)) * np.hanning(int(SR * 0.002))
+        place(crackle, c, rng.uniform(0, 2.4), rng.uniform(0.2, 1))
+    save("flare", norm(spectral(hum * 0.3, 80, 3000) + spectral(crackle, 2000, 9000), 0.45))
+    # cold snap: metal creaking as it shrinks in the cold
+    tt = t(1.4)
+    f = 180 + 60 * np.sin(2 * np.pi * 1.3 * tt)
+    creak = np.sign(np.sin(2 * np.pi * np.cumsum(f) / SR)) * (0.5 + 0.5 * np.sin(2 * np.pi * 9 * tt)) ** 4
+    save("creak", norm(spectral(creak, 300, 2500) * np.sin(np.pi * tt / 1.4), 0.35))
+    # sparkles for celebrations and finds
+    x = np.zeros(int(SR * 0.8))
+    for i in range(9):
+        f0 = rng.uniform(2200, 4200)
+        place(x, modes([f0, f0 * 1.5], [0.08, 0.05], [0.5, 0.2], 0.25), i * 0.06 + rng.uniform(0, 0.03), rng.uniform(0.4, 1))
+    save("sparkle", norm(x, 0.35))
+    # a soft puff of dust
+    x = spectral(rng.normal(0, 1, int(SR * 0.35)), 150, 1500) * env(int(SR * 0.35), 0.01, 0.08)
+    save("puff", norm(x, 0.4))
+
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     steps()
@@ -273,5 +328,6 @@ if __name__ == "__main__":
     door()
     loops()
     oneshots()
+    weather()
     files = sorted(OUT.glob("*.wav"))
     print(f"{len(files)} files, {sum(f.stat().st_size for f in files) / 1024:.0f} KB")

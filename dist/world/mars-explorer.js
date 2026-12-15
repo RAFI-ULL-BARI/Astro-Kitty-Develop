@@ -203,6 +203,8 @@ async function renderSurface() {
 function updateWalkHUD() {
   const objective = surface.objective(), action = surface.available();
   const goalKey = objective?.key ?? '';
+  // the wind roars in a dust storm and drops to a whisper inside
+  walkSound.ambient?.(surface.sheltered ? 0.08 : surface.state.storm ? 1 : 0.3);
   const statusKey = surface.sheltered ? 'explorerSheltered' : (surface.state.storm ? 'walkDustDrill' : '');
   if (goalKey !== walkUI.goalKey) {
     const previous = walkUI.goalKey;
