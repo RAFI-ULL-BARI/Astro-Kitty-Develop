@@ -113,7 +113,7 @@ A big Mars base to explore **inside and out**, with no loading screens between r
 - **Drive, fly and take photos.** Drive the rover, fly the drone, unlock new suits (Jamdani pink, Sundarbans green and more) and make postcards.
 - **Works on phones.** Touch joystick, keyboard or gamepad. The picture detail adjusts itself to the device, and the colony works offline after the first visit. On low quality the realistic textures are skipped, so slow phones stay smooth.
 
-Controls: move with WASD or the arrows, drag to look, **E** to use, **Space** to jump, **Shift** to run, **M** for the map, **B** to build, **P** for photos.
+Controls: on every screen there is a **move pad** (press an arrow or drag it), **look** and **zoom** buttons, and **Jump**, **Run** and **Use** buttons; driving shows a **Get out** button and the drone gets **Up** / **Down**. On a keyboard: WASD or the arrows to move, drag or **J** / **L** to look, **E** to use, **Space** to jump, **Shift** to run, **+** / **−** to zoom, **M** for the map, **B** to build, **P** for photos. On phones, pinch to zoom.
 
 ---
 
