@@ -701,6 +701,7 @@ function leaveRover() {
 const tmpV = new THREE.Vector3()
 const envGround = new THREE.Color(), sunDir = new THREE.Vector3(), earthDir = new THREE.Vector3()
 const fogColor = new THREE.Color()
+let autoDrops = 0
 let maxDt = 0.05 // (automated tests raise this so slow test machines still move at real speed)
 let fpsAvg = 1 / 60, fpsClock = 0, downgraded = false, clockCache = null, clockTimer = 0, earthCache = earthFromMars(new Date())
 
@@ -852,10 +853,15 @@ function frame(now) {
   // --- performance: drop quality once if the device struggles
   fpsAvg = lerp(fpsAvg, dt, 0.05)
   fpsClock += dt
-  if (fpsClock > 4 && fpsAvg > 1 / 26 && !downgraded && save.settings.quality !== 'low') {
-    downgraded = true
+  // (steps down twice if needed: high, then medium, then low; a quality picked in the menu is kept)
+  if (fpsClock > 5 && fpsAvg > 1 / 26 && !downgraded && save.settings.quality !== 'low') {
     save.settings.quality = save.settings.quality === 'high' ? 'medium' : 'low'
+    autoDrops = (autoDrops ?? 0) + 1
+    if (autoDrops >= 2 || save.settings.quality === 'low') downgraded = true
+    fpsClock = 0
+    fpsAvg = 1 / 40
     applyQuality()
+    persist()
   }
   saveTimer += dt
   if (saveTimer > 5 && started) {
@@ -897,13 +903,24 @@ function handlePress(p) {
 function onSetting(k, v) {
   if (k === 'language') {
     lang = lang === 'bn' ? 'en' : 'bn'
-    try { localStorage.setItem('astro-kitty-profile-v1', JSON.stringify({...profile, language: lang})) } catch {}
+    try { const now = JSON.parse(localStorage.getItem('astro-kitty-profile-v1') || '{}'); localStorage.setItem('astro-kitty-profile-v1', JSON.stringify({...now, language: lang})) } catch {}
     hud.relabel()
     return
   }
   save.settings[k] = v
   if (k === 'sound') { audio.setEnabled(v); saveSound(v) }
-  if (k === 'quality') { downgraded = true; buildWorld(world.site.id) }
+  if (k === 'quality') {
+    // keep Kitty where she is, fetch the realistic textures if they are needed now, then rebuild
+    downgraded = true
+    if (world.home && player.mode === 'walk') save.player = {x: player.x, z: player.z, yaw: player.yaw}
+    const keep = world.home ? null : {x: player.x, z: player.z, yaw: player.yaw}
+    hud.fade(true)
+    loadRealism(renderer, {quality: v}).finally(() => {
+      buildWorld(world.site.id)
+      if (keep) { player.x = keep.x; player.z = keep.z; player.yaw = keep.yaw; player.y = world.groundAt(keep.x, keep.z) }
+      hud.fade(false)
+    })
+  }
   persist()
 }
 
@@ -1216,7 +1233,12 @@ function updateCamera(dt, inp, reduced) {
   // keep the camera out of walls when outside
   if (!region && !player.underground && w.collider) {
     const f = w.collider.raycast(target.x, target.z, camPos.x, camPos.z)
-    if (f < 1) camPos.lerpVectors(target, camPos, Math.max(0.25, f - 0.05))
+    // a wall between Kitty and the camera: slide the camera in close and lift it over the wall
+    if (f < 1) {
+      const keep = Math.max(0.06, f - 0.08)
+      camPos.lerpVectors(target, camPos, keep)
+      camPos.y += (1 - keep) * 2.2
+    }
   }
   const ground = w.terrainHeight(camPos.x, camPos.z) + 0.6
   if (!player.underground) camPos.y = Math.max(camPos.y, ground)

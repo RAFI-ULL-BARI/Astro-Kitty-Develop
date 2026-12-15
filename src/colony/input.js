@@ -36,6 +36,16 @@ export function makeInput(canvas, ui) {
   canvas.addEventListener('pointermove', e => {
     const p = pointers.get(e.pointerId)
     if (!p) return
+    if (pointers.size === 2) {
+      // two fingers: pinch to zoom
+      const [a, b] = [...pointers.values()]
+      const before = Math.hypot(a.x - b.x, a.y - b.y)
+      p.x = e.clientX
+      p.y = e.clientY
+      const after = Math.hypot(a.x - b.x, a.y - b.y)
+      state.zoom += (before - after) * 0.03
+      return
+    }
     state.look[0] += (e.clientX - p.x) * 0.006
     state.look[1] += (e.clientY - p.y) * 0.004
     p.x = e.clientX

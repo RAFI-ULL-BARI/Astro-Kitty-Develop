@@ -37,7 +37,7 @@ export async function loadRealism(renderer, {quality = 'high', base = new URL('.
       textures[name] = {albedo, normal}
     })
     jobs.push(load('grime.webp', false).then(t => { grime = t }))
-    await Promise.race([Promise.all(jobs), new Promise((_, no) => setTimeout(() => no(new Error('slow')), 25000))])
+    await Promise.race([Promise.all(jobs), new Promise((_, no) => setTimeout(() => no(new Error('slow')), 12000))])
     realism.enabled = true
   } catch {
     realism.enabled = false
