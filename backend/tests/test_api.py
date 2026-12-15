@@ -194,9 +194,11 @@ def test_nasa_feed_keeps_last_good_copy_when_a_source_fails():
             raise OSError("offline")
         return [{"classType": "M1.2", "peakTime": "2026-11-18T10:00Z", "link": "https://kauai.ccmc.gsfc.nasa.gov/x"}]
     previous = {"mars_images": [{"title": "old"}]}
-    feed, errors = nasa_feed.build(previous, "DEMO_KEY", dt.date(2026, 11, 19), fetch)
+    def no_tle():
+        raise OSError("offline")
+    feed, errors = nasa_feed.build(previous, "DEMO_KEY", dt.date(2026, 11, 19), fetch, tle_loader=no_tle)
     assert feed["apod"]["title"] == "Mars at dawn" and feed["apod"]["link"].endswith("ap261119.html")
-    assert feed["mars_images"] == [{"title": "old"}] and len(errors) == 1
+    assert feed["mars_images"] == [{"title": "old"}] and len(errors) == 2
     assert feed["solar_flares"][0]["class"] == "M1.2"
 
 
@@ -219,3 +221,10 @@ def test_world7_submission_uses_the_battery(client):
     level = next(lv for lv in levels.build_all() if lv.get("battery"))
     good = client.post(f"/api/levels/{level['id']}/submit", json={"code": level["reference"]}, headers=auth).json()
     assert good["result"]["stars"] == 3
+
+
+def test_daily_feed_has_space_station_flyovers_for_every_sky_city():
+    now = dt.datetime(2024, 1, 1, 12, tzinfo=dt.timezone.utc)
+    iss = nasa_feed.iss_flyovers(now, lambda: TLE)
+    assert set(iss["cities"]) == {name for name, _, _ in nasa_feed.CITIES}
+    assert iss["cities"]["Khulna"] and all(p["max_altitude_deg"] >= 20 for p in iss["cities"]["Khulna"])
