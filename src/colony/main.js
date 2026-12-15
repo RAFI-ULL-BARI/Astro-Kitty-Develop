@@ -565,8 +565,19 @@ function useSpot(s) {
     case 'trampoline': world.kitty.cheer(); player.vy = 9; return
     default:
       if (s.id.startsWith('panels')) {
-        if (save.base.dust > 0.12) return
+        if (save.base.dust > 0.12) {
+          save.base.dust = Math.max(0, save.base.dust - 0.12)
+          burst(s.x + 2, player.y + 1.5, s.z, '#d9a882', 24)
+          audio.console()
+          return hud.toast(lang === 'bn' ? `🧹 প্যানেল পরিষ্কার! ধুলো: ${Math.round(save.base.dust * 100)}%` : `🧹 Panels brushed! Dust: ${Math.round(save.base.dust * 100)}%`, 'good')
+        }
         return say(lang === 'bn' ? `প্যানেল পরিষ্কার আছে। ধুলো: ${Math.round(save.base.dust * 100)}%` : `The panels are clean enough. Dust: ${Math.round(save.base.dust * 100)}%`)
+      }
+      if (s.id === 'breakers') {
+        const on = save.base.breakers !== false
+        return hud.info(s.label[lang], lang === 'bn'
+          ? `${on ? 'সব ৬টা ব্রেকার চালু আছে।' : 'ব্রেকার বন্ধ!'} ব্রেকার হঠাৎ বেশি বিদ্যুৎ এলে লাইন বন্ধ করে দেয়, যাতে যন্ত্র পুড়ে না যায়।`
+          : `${on ? 'All 6 breakers are ON.' : 'The breakers are OFF!'} A breaker cuts the power if too much flows at once, so the machines don't burn out.`)
       }
       if (fact) return hud.info(s.label[lang], fact[lang], fact.source)
       return hud.info(s.label[lang], '')
@@ -690,12 +701,13 @@ function leaveRover() {
 const tmpV = new THREE.Vector3()
 const envGround = new THREE.Color(), sunDir = new THREE.Vector3(), earthDir = new THREE.Vector3()
 const fogColor = new THREE.Color()
+let maxDt = 0.05 // (automated tests raise this so slow test machines still move at real speed)
 let fpsAvg = 1 / 60, fpsClock = 0, downgraded = false, clockCache = null, clockTimer = 0, earthCache = earthFromMars(new Date())
 
 function frame(now) {
   requestAnimationFrame(frame)
   if (!world) return
-  const dt = Math.min(0.05, (now - last) / 1000)
+  const dt = Math.min(maxDt, (now - last) / 1000)
   last = now
   if (document.hidden) return
   resize()
@@ -832,7 +844,7 @@ function frame(now) {
     site: site.id, clock: clockCache, hours: gameHours, base: save.base, colonySol: (save.sols ?? 0) + 1,
     objectives: w.objectives, alert: alert ? {id: alert.phase === 'cleanup' ? 'dustStormCleanup' : alert.id, phase: alert.phase, good: director.EVENTS[alert.id].good} : null,
     prompt, marker: started && !photo ? markerFor(goal) : null, emergency: save.base.emergency,
-    drone: player.mode === 'drone' ? w.drone.state : null, showDrone: !!w.drone, showRover: player.mode === 'drive',
+    drone: player.mode === 'drone' ? w.drone.state : null, showDrone: !!w.drone, mode: player.mode,
   })
   // --- render
   if (look) look.render(performance.now() / 1000)
@@ -938,7 +950,7 @@ function updatePlayer(dt, inp, reduced) {
   player.x = fixed.x
   player.z = fixed.z
   if (moved > 0.002) player.heading = dampAngle(player.heading, Math.atan2(-player.vx, -player.vz), 10, dt)
-  if (moved > 0.01 && player.lookIdle > 1.5 && !region) player.yaw = dampAngle(player.yaw, player.heading, 1.2, dt)
+  if (moved > 0.01 && player.lookIdle > 1.5 && !region && my > 0.3 && Math.abs(mx) < my * 1.2) player.yaw = dampAngle(player.yaw, player.heading, 1.2, dt)
   // cave: once you climb down into the pit you can walk into the lava tube
   if (w.site.cave) {
     const c = w.site.cave
@@ -1281,4 +1293,7 @@ window.__colony = {
   setHours(h) { gameHours = h },
   setQuality(q) { save.settings.quality = q; downgraded = true; applyQuality() }, trigger(id) { const e = director.start(dir, id, Math.random, {leakModules: ['greenhouse']}); e.phase = 'active'; eventStarted(e); return e },
   teleport(x, z) { player.x = x; player.z = z; player.y = world.groundAt(x, z) },
+  // for the automated play-tests
+  spots: () => currentSpots(), nearest: () => nearestSpot(), press: p => handlePress(p), hud, get started() { return started }, get region() { return region },
+  set maxDt(v) { maxDt = v },
 }
