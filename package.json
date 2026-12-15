@@ -8,7 +8,7 @@
     "type": "git",
     "url": "https://github.com/RAFI-ULL-BARI/Astro-Kitty-NASA-Space-Apps.git"
   },
-  "homepage": "https://astro-kitty-mission-trainer.vercel.app",
+  "homepage": "https://astro-kitty-develop-dist.vercel.app",
   "engines": {
     "node": ">=20"
   },
