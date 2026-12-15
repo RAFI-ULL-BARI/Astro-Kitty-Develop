@@ -6,9 +6,9 @@
 **Train on Earth. Fly to Mars. Explore a 3D Mars world. Keep a Mars base alive.**<br>
 A playful web game for kids aged 7–12, built on real NASA space data.
 
-<a href="https://astro-kitty-mission-trainer.vercel.app"><img src="https://img.shields.io/badge/▶%20PLAY%20NOW-astro--kitty--mission--trainer.vercel.app-f7c873?style=for-the-badge&labelColor=14233c" alt="Play Astro Kitty now"></a>
+<a href="https://astro-kitty-develop-dist.vercel.app"><img src="https://img.shields.io/badge/▶%20PLAY%20NOW-astro--kitty--develop--dist.vercel.app-f7c873?style=for-the-badge&labelColor=14233c" alt="Play Astro Kitty now"></a>
 
-<a href="https://github.com/RAFI-ULL-BARI/Astro-Kitty-NASA-Space-Apps/actions/workflows/test.yml"><img src="https://github.com/RAFI-ULL-BARI/Astro-Kitty-NASA-Space-Apps/actions/workflows/test.yml/badge.svg" alt="Tests"></a>
+<a href="https://github.com/RAFI-ULL-BARI/Astro-Kitty-Develop/actions/workflows/test.yml"><img src="https://github.com/RAFI-ULL-BARI/Astro-Kitty-Develop/actions/workflows/test.yml/badge.svg" alt="Tests"></a>
 <img src="https://img.shields.io/badge/NASA%20Space%20Apps-2026-1d3a55?style=flat-square" alt="NASA Space Apps 2026">
 <img src="https://img.shields.io/badge/Ages-7–12-8fdcc4?style=flat-square" alt="Ages 7 to 12">
 <img src="https://img.shields.io/badge/Made%20in-Bangladesh%20🇧🇩-006a4e?style=flat-square" alt="Made in Bangladesh">
@@ -222,8 +222,8 @@ Everything above runs on a **Python backend** (FastAPI) in [`backend/`](backend/
 The game is plain HTML, CSS and JavaScript. The 3D world uses [Three.js](https://threejs.org/).
 
 ```bash
-git clone https://github.com/RAFI-ULL-BARI/Astro-Kitty-NASA-Space-Apps.git
-cd Astro-Kitty-NASA-Space-Apps
+git clone https://github.com/RAFI-ULL-BARI/Astro-Kitty-Develop.git
+cd Astro-Kitty-Develop
 python3 -m http.server 8000 --directory dist
 # open http://localhost:8000
 ```
