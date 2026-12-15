@@ -304,10 +304,13 @@ function landmarkModel(type) {
 function placeObjective(w, o, random) {
   const {site, terrainHeight: h} = w
   const R = site.size * 0.38
+  // never inside a boulder or a landmark, where Kitty could not reach it
+  const blocked = (x, z) => w.ground.blockers.some(b => Math.hypot(x - b.x, z - b.z) < b.r + 2.2) ||
+    (site.landmarks ?? []).some(l => Math.hypot(x - l.x, z - l.z) < 4) || (site.cave && Math.hypot(x - site.cave.x, z - site.cave.z) < site.cave.r + 3)
   const spotFor = () => {
-    for (let i = 0; i < 40; i++) {
+    for (let i = 0; i < 80; i++) {
       const x = (random() - 0.5) * 2 * R, z = (random() - 0.5) * 2 * R
-      if (Math.hypot(x - site.spawn.x, z - site.spawn.z) < 20) continue
+      if (Math.hypot(x - site.spawn.x, z - site.spawn.z) < 20 || blocked(x, z)) continue
       return [x, z]
     }
     return [R * 0.5, R * 0.5]
@@ -378,7 +381,7 @@ function placeObjective(w, o, random) {
     let best = null
     for (let k = 0; k < 60; k++) {
       const [x, z] = spotFor()
-      const slope = Math.abs(h(x + 1, z) - h(x - 1, z)) + Math.abs(h(x, z + 1) - h(x, z - 1))
+      const slope = Math.min(4, Math.abs(h(x + 1, z) - h(x - 1, z)) + Math.abs(h(x, z + 1) - h(x, z - 1)))
       if (!best || slope > best.slope) best = {x, z, slope}
     }
     w.collectibles.push({o, x: best.x, z: best.z, kind: 'scan', taken: false, ring: (() => { const r = glow('#c9a7ff', 2.6, 0.5); r.position.set(best.x, h(best.x, best.z) + 1, best.z); w.scene.add(r); return r })()})
@@ -866,13 +869,20 @@ function frame(now) {
   saveTimer += dt
   if (saveTimer > 5 && started) {
     saveTimer = 0
-    save.hours = gameHours
-    save.skill = dir?.skill ?? 1
-    save.history = dir?.history ?? []
-    if (w.home && player.mode === 'walk') save.player = {x: player.x, z: player.z, yaw: player.yaw}
-    persist()
+    saveProgress()
   }
 }
+function saveProgress() {
+  if (!started || !world) return
+  save.hours = gameHours
+  save.skill = dir?.skill ?? 1
+  save.history = dir?.history ?? []
+  if (world.home && player.mode === 'walk') save.player = {x: player.x, z: player.z, yaw: player.yaw}
+  persist()
+}
+// also save when the tab is closed or hidden, so nothing is lost
+addEventListener('pagehide', saveProgress)
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveProgress() })
 
 const spotKey = s => `${s.id}-${s.event?.uid ?? ''}-${s.collectible ? world.collectibles.indexOf(s.collectible) : ''}`
 
@@ -1237,7 +1247,7 @@ function updateCamera(dt, inp, reduced) {
     if (f < 1) {
       const keep = Math.max(0.06, f - 0.08)
       camPos.lerpVectors(target, camPos, keep)
-      camPos.y += (1 - keep) * 2.2
+      camPos.y += (1 - keep) * Math.max(3, dist * 0.7)
     }
   }
   const ground = w.terrainHeight(camPos.x, camPos.z) + 0.6
