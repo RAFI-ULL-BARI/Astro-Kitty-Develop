@@ -29,8 +29,16 @@
 <section class="title-screen" id="titleScreen" aria-label="Start your adventure"><h1>A new home<br>on <em>Mars.</em></h1>
 <div class="avatar-pick" role="radiogroup" aria-labelledby="avatarLabel"><span id="avatarLabel" class="pick-label" data-story-copy="pickKitty"></span><div id="avatarChoices" class="avatar-choices"></div></div>
 <ol id="journeySteps" class="journey-steps" aria-label="Your adventure"></ol>
-<div class="start-actions"><a class="home-replay home-3d" href="./world/mars-explorer.html?play=1">🐾 Mars Adventure 3D</a><a class="home-replay" href="./world/mars-explorer.html" data-story-copy="exploreMars"></a><button class="primary" id="beginButton" data-story-copy="beginAdventure"></button><button class="home-replay" id="playAgainButton" type="button">↻ Play again</button></div>
-<details class="more-menu"><summary data-story-copy="moreMenu"></summary><nav class="hub-links"><a href="./world/colony.html">🏗️ Mars Colony 3D</a><a href="./hub.html">🚀 Mission Hub: Kitty Code, quizzes, leaderboard</a><a href="./world/mars-explorer.html" data-story-copy="exploreMars"></a><button id="skipMars" class="text-button hidden"></button><button id="newButton" class="text-button hidden" data-story-copy="newAdventure"></button><button class="text-button" id="crewPractice">Crew challenges</button><a href="./teacher.html" data-story-copy="teacher"></a></nav><div id="creditSlot"></div></details></section>
+<div class="start-actions"><button class="primary" id="beginButton" data-story-copy="beginAdventure"></button><button class="home-replay" id="playAgainButton" type="button">↻ Play again</button></div>
+<nav class="home-games" aria-labelledby="homeGamesLabel"><span id="homeGamesLabel" class="pick-label" data-en="PLAY MORE" data-bn="আরও খেলো">PLAY MORE</span><div class="home-game-row">
+<a class="home-game star" href="./world/colony.html"><b aria-hidden="true">🏗️</b><span data-en="Mars Colony 3D" data-bn="মঙ্গল কলোনি থ্রিডি">Mars Colony 3D</span></a>
+<a class="home-game" href="./world/mars-explorer.html?play=1"><b aria-hidden="true">🐾</b><span data-en="Mars Adventure 3D" data-bn="মঙ্গল অভিযান থ্রিডি">Mars Adventure 3D</span></a>
+<a class="home-game" href="./world/mars-explorer.html"><b aria-hidden="true">🪐</b><span data-en="Explore Mars 3D" data-bn="থ্রিডি মঙ্গল দেখো">Explore Mars 3D</span></a>
+<a class="home-game" href="./kitty-code.html"><b aria-hidden="true">🧩</b><span data-en="Kitty Code" data-bn="কিটি কোড">Kitty Code</span></a>
+<a class="home-game" href="./quiz.html"><b aria-hidden="true">❓</b><span data-en="Space quizzes" data-bn="মহাকাশ কুইজ">Space quizzes</span></a>
+<a class="home-game" href="./hub.html"><b aria-hidden="true">🚀</b><span data-en="Mission Hub" data-bn="মিশন হাব">Mission Hub</span></a>
+</div></nav>
+<details class="more-menu"><summary data-story-copy="moreMenu"></summary><nav class="hub-links"><a href="./leaderboard.html">🏆 Leaderboard</a><a href="./sky.html">🔭 Sky tonight</a><a href="./crew.html">👩‍🚀 Crew mission</a><button id="skipMars" class="text-button hidden"></button><button id="newButton" class="text-button hidden" data-story-copy="newAdventure"></button><button class="text-button" id="crewPractice">Crew challenges</button><a href="./teacher.html" data-story-copy="teacher"></a></nav><div id="creditSlot"></div></details></section>
 <section id="launchSimulator" class="launch-sim hidden"></section>
 <section id="routeChoice" class="route-choice hidden" aria-labelledby="routeTitle"></section>
 <section id="puzzle" class="story-workbench hidden"></section><details id="trainingScience" class="story-science hidden"></details><div id="happyBubble" class="happy-bubble hidden" role="status"></div><div id="sceneBanner" class="scene-banner hidden" aria-live="polite"></div>
@@ -46,4 +54,4 @@
 </main>
 <dialog id="menuDialog"><div class="dialog-top"><span class="eyebrow" id="dialogLabel">PAUSED</span><button class="round-button" id="closeDialog" aria-label="Close menu">×</button></div><div id="dialogBody"></div></dialog>
 <noscript><p class="noscript">Please enable JavaScript to join Astro Kitty’s adventure.</p></noscript>
-</body></html>
+<script>try{if(JSON.parse(localStorage.getItem("astro-kitty-profile-v1")||"{}").language==="bn")for(const el of document.querySelectorAll(".home-games [data-bn]"))el.textContent=el.dataset.bn}catch{}</script></body></html>

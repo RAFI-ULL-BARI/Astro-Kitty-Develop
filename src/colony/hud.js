@@ -75,6 +75,7 @@ export function makeHud(root, getLang) {
   relabel()
 
   function toast(text, kind = '') {
+    globalThis.astroSound?.play(kind === 'good' ? 'success-subtle-ping' : 'message-incoming-pop', {volume: 0.55})
     const el = document.createElement('div')
     el.className = `cx-toast ${kind}`
     el.textContent = text
