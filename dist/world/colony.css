@@ -71,16 +71,28 @@ a{color:var(--mint)}
 .cx-toast.good{background:#235447ee;color:#eafff6}
 .cx-toast.out{opacity:0;transform:translateY(-10px)}
 
-/* touch controls */
-.cx-controls{position:absolute;inset:auto 0 0 0;height:150px;display:flex;justify-content:space-between;align-items:flex-end;padding:0 18px 18px}
-.cx-stick{width:118px;height:118px;border-radius:50%;background:#ffffff14;border:2px solid #ffffff33;display:grid;place-items:center;touch-action:none}
-.cx-stick span{width:52px;height:52px;border-radius:50%;background:#fff0d7cc;box-shadow:0 4px 12px #0005}
+/* on-screen controls (every device): move pad, look and zoom on the left; jump, run and use on the right */
+.cx-controls{position:absolute;inset:auto 0 0 0;display:flex;justify-content:space-between;align-items:flex-end;padding:0 14px max(14px,env(safe-area-inset-bottom));gap:10px}
+.cx-left{display:flex;align-items:flex-end;gap:10px}
+.cx-stick{position:relative;width:128px;height:128px;border-radius:50%;background:radial-gradient(circle,#ffffff10 0 38%,#14233c99 39%);border:2px solid #ffffff3a;display:grid;place-items:center;touch-action:none;box-shadow:0 6px 18px #0005;cursor:pointer}
+.cx-stick span{width:48px;height:48px;border-radius:50%;background:#fff0d7dd;box-shadow:0 4px 12px #0006;transition:transform .05s;pointer-events:none}
+.cx-stick.on span{background:#f7c873}
+.cx-arrow{position:absolute;font-style:normal;font-size:20px;line-height:1;color:#fff0d7cc;pointer-events:none;text-shadow:0 1px 3px #000a}
+.cx-arrow.up{top:8px;left:50%;transform:translateX(-50%)}
+.cx-arrow.down{bottom:8px;left:50%;transform:translateX(-50%)}
+.cx-arrow.left{left:10px;top:50%;transform:translateY(-50%)}
+.cx-arrow.right{right:10px;top:50%;transform:translateY(-50%)}
+.cx-look{display:grid;grid-template-columns:repeat(2,44px);gap:6px}
+.cx-look button{width:44px;height:44px;border-radius:14px;border:0;background:#14233ccc;font-size:22px;font-weight:800;display:grid;place-items:center;box-shadow:0 3px 10px #0005;touch-action:none}
 .cx-buttons{display:flex;gap:10px;align-items:flex-end}
-.cx-buttons button{width:58px;height:58px;border-radius:50%;border:0;background:#14233ccc;font-size:24px;display:grid;place-items:center;box-shadow:0 4px 14px #0005;position:relative}
+.cx-col{display:flex;flex-direction:column;gap:22px;align-items:center}
+.cx-buttons button{width:58px;height:58px;border-radius:50%;border:0;background:#14233ccc;font-size:24px;display:grid;place-items:center;box-shadow:0 4px 14px #0005;position:relative;touch-action:none}
 .cx-buttons button small{position:absolute;bottom:-17px;font-size:11px;font-weight:800;white-space:nowrap;color:var(--cream);text-shadow:0 1px 3px #000}
-.cx-buttons .cx-big{width:76px;height:76px;background:#f7c873;color:var(--ink);font-size:30px}
-.cx-buttons button:active{transform:scale(.9)}
-@media (pointer:fine){.cx-stick,.cx-buttons [data-press=jump]{display:none}.cx-controls{height:auto}}
+.cx-buttons .cx-big{width:78px;height:78px;background:#f7c873;color:var(--ink);font-size:30px;margin-bottom:10px}
+.cx-buttons button[aria-pressed=true]{background:#5ef08a;color:var(--ink)}
+.cx-controls button.down,.cx-controls button:active{transform:scale(.9);filter:brightness(1.2)}
+@media (max-width:420px){.cx-stick{width:112px;height:112px}.cx-look{grid-template-columns:40px;gap:5px}.cx-look button{width:40px;height:40px;font-size:19px}.cx-look button[data-press^=zoom]{display:none}.cx-buttons button{width:52px;height:52px}.cx-buttons .cx-big{width:70px;height:70px}}
+@media (max-height:440px){.cx-stick{width:104px;height:104px}.cx-col{gap:18px}.cx-buttons button{width:50px;height:50px;font-size:21px}.cx-buttons .cx-big{width:66px;height:66px}}
 .cx-menu{position:absolute;right:12px;top:186px;display:grid;gap:6px}
 .cx-menu button{border:0;border-radius:12px;padding:7px 11px;background:#14233cc8;font-weight:800;font-size:13px;text-align:left;box-shadow:0 3px 10px #0004;backdrop-filter:blur(6px)}
 .cx-menu button:hover{background:#2c4069}
@@ -167,7 +179,7 @@ a{color:var(--mint)}
   .cx-where span{font-size:11px}
   .cx-alert{top:auto;bottom:250px;width:calc(100vw - 24px);min-width:0}
   .cx-objectives{top:auto;bottom:250px;max-width:60vw;font-size:12px}
-  .cx-menu{top:auto;bottom:180px;right:10px;grid-template-columns:1fr}
+  .cx-menu{top:auto;bottom:205px;right:10px;grid-template-columns:1fr}
   .cx-dhrubo{bottom:160px}
   .cx-prompt{bottom:166px;font-size:13px;max-width:calc(100vw - 24px)}
   .cx-toasts{top:70px}

@@ -5,9 +5,10 @@ export const S = {
     power: 'Power', water: 'Water', oxygen: 'Oxygen', food: 'Food', metal: 'Metal', ice: 'Ice', science: 'Science',
     sol: 'Sol', day: 'Day', night: 'Night', inside: 'inside', outside: 'outside',
     build: 'Build', map: 'Travel', photo: 'Photo', menu: 'Menu', drone: 'Drone', jump: 'Jump', act: 'Use',
+    run: 'Run', flyUp: 'Up', flyDown: 'Down', exitRover: 'Get out', move: 'Move', lookLeft: 'Look left', lookRight: 'Look right', zoomIn: 'Zoom in', zoomOut: 'Zoom out',
     hold: 'Hold', tap: 'Tap', drive: 'Drive the rover', leaveRover: 'Get out', close: 'Close',
     emergency: 'Low supplies! The crew is in safe mode. Fix the problem and things will recover.',
-    keys: 'Move: WASD / arrows · Look: drag · Use: E · Jump: Space · Run: Shift · Map: M · Build: B · Photo: P',
+    keys: 'Move: WASD / arrows or the move pad · Look: drag or J / L · Use: E · Jump: Space · Run: Shift · Zoom: + / − · Map: M · Build: B · Photo: P',
     buildTitle: 'Build and upgrade', buildIntro: 'Bring metal, ice and science home from expeditions to build more.',
     built: 'Built', buy: 'Build it', cost: 'Cost', notEnough: 'Not enough yet',
     mapTitle: 'Where shall we go?', mapIntro: 'Pick a place on Mars. A hopper rocket will fly you there.', fly: 'Fly there', home: 'Fly home', here: 'You are here',
@@ -27,6 +28,7 @@ export const S = {
     power: 'বিদ্যুৎ', water: 'পানি', oxygen: 'অক্সিজেন', food: 'খাবার', metal: 'ধাতু', ice: 'বরফ', science: 'বিজ্ঞান',
     sol: 'সল', day: 'দিন', night: 'রাত', inside: 'ভেতরে', outside: 'বাইরে',
     build: 'তৈরি', map: 'ভ্রমণ', photo: 'ছবি', menu: 'মেনু', drone: 'ড্রোন', jump: 'লাফ', act: 'ব্যবহার',
+    run: 'দৌড়', flyUp: 'ওপরে', flyDown: 'নিচে', exitRover: 'নামো', move: 'চলো', lookLeft: 'বামে দেখো', lookRight: 'ডানে দেখো', zoomIn: 'কাছে', zoomOut: 'দূরে',
     hold: 'চেপে ধরো', tap: 'চাপো', drive: 'রোভার চালাও', leaveRover: 'নেমে যাও', close: 'বন্ধ',
     emergency: 'রসদ কম! দল নিরাপদ মোডে আছে। সমস্যা ঠিক করো, সব আবার ভালো হবে।',
     keys: 'চলা: WASD / তীর · দেখা: টানো · ব্যবহার: E · লাফ: Space · দৌড়: Shift · মানচিত্র: M · তৈরি: B · ছবি: P',
@@ -83,6 +85,9 @@ export const FIX_TEXT = {
 
 // Short real facts for places you can look at. Each has a NASA source.
 export const SPOT_FACTS = {
+  med: {en: 'Health check done: everyone is fine! In low gravity, bones and muscles get weaker, so astronauts on the space station exercise about two hours every day.', bn: 'স্বাস্থ্য পরীক্ষা শেষ: সবাই ভালো আছে! কম মাধ্যাকর্ষণে হাড় আর পেশি দুর্বল হয়, তাই মহাকাশ স্টেশনের নভোচারীরা প্রতিদিন প্রায় দুই ঘণ্টা ব্যায়াম করে।', source: 'https://www.nasa.gov/humans-in-space/'},
+  filter: {en: 'These filters clean used water so it can be drunk again. The space station recycles about 98 out of every 100 drops of its water.', bn: 'এই ফিল্টারগুলো ব্যবহার করা পানি পরিষ্কার করে, যাতে আবার খাওয়া যায়। মহাকাশ স্টেশন তার পানির ১০০ ফোঁটার মধ্যে প্রায় ৯৮ ফোঁটা আবার ব্যবহার করে।', source: 'https://www.nasa.gov/missions/station/iss-research/nasa-achieves-water-recovery-milestone-on-international-space-station/'},
+  climate: {en: 'Climate control keeps the greenhouse warm and damp, just right for plants. Too damp, and mould starts to grow!', bn: 'আবহাওয়া নিয়ন্ত্রণ গ্রিনহাউসকে উষ্ণ আর আর্দ্র রাখে, গাছের জন্য একদম ঠিক। বেশি আর্দ্র হলে ছত্রাক জন্মাতে শুরু করে!', source: 'https://www.nasa.gov/content/growing-plants-in-space'},
   weather: {en: 'Mars weather stations measure wind, temperature and air pressure. The air on Mars is about 100 times thinner than on Earth.', bn: 'মঙ্গলের আবহাওয়া কেন্দ্র বাতাস, তাপমাত্রা আর বায়ুচাপ মাপে। মঙ্গলের বাতাস পৃথিবীর চেয়ে প্রায় ১০০ গুণ পাতলা।', source: 'https://science.nasa.gov/mars/facts/'},
   reactor: {en: 'NASA tested a small nuclear power unit called Kilopower in 2018. Power that works day and night, even in dust storms, would help a Mars base.', bn: 'নাসা ২০১৮ সালে কিলোপাওয়ার নামে ছোট পারমাণবিক বিদ্যুৎ ইউনিট পরীক্ষা করেছে। দিন-রাত, ধুলিঝড়েও চলা বিদ্যুৎ মঙ্গল ঘাঁটির কাজে লাগবে।', source: 'https://www.nasa.gov/'},
   fuel: {en: 'A fuel plant can make rocket fuel from Mars air and ice. Astronauts could fill up their rocket for the trip home!', bn: 'জ্বালানি কারখানা মঙ্গলের বাতাস আর বরফ থেকে রকেটের জ্বালানি বানাতে পারে। নভোচারীরা বাড়ি ফেরার রকেট ভরে নিতে পারবে!', source: 'https://www.nasa.gov/'},

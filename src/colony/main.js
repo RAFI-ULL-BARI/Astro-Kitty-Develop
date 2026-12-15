@@ -304,10 +304,13 @@ function landmarkModel(type) {
 function placeObjective(w, o, random) {
   const {site, terrainHeight: h} = w
   const R = site.size * 0.38
+  // never inside a boulder or a landmark, where Kitty could not reach it
+  const blocked = (x, z) => w.ground.blockers.some(b => Math.hypot(x - b.x, z - b.z) < b.r + 2.2) ||
+    (site.landmarks ?? []).some(l => Math.hypot(x - l.x, z - l.z) < 4) || (site.cave && Math.hypot(x - site.cave.x, z - site.cave.z) < site.cave.r + 3)
   const spotFor = () => {
-    for (let i = 0; i < 40; i++) {
+    for (let i = 0; i < 80; i++) {
       const x = (random() - 0.5) * 2 * R, z = (random() - 0.5) * 2 * R
-      if (Math.hypot(x - site.spawn.x, z - site.spawn.z) < 20) continue
+      if (Math.hypot(x - site.spawn.x, z - site.spawn.z) < 20 || blocked(x, z)) continue
       return [x, z]
     }
     return [R * 0.5, R * 0.5]
@@ -378,7 +381,7 @@ function placeObjective(w, o, random) {
     let best = null
     for (let k = 0; k < 60; k++) {
       const [x, z] = spotFor()
-      const slope = Math.abs(h(x + 1, z) - h(x - 1, z)) + Math.abs(h(x, z + 1) - h(x, z - 1))
+      const slope = Math.min(4, Math.abs(h(x + 1, z) - h(x - 1, z)) + Math.abs(h(x, z + 1) - h(x, z - 1)))
       if (!best || slope > best.slope) best = {x, z, slope}
     }
     w.collectibles.push({o, x: best.x, z: best.z, kind: 'scan', taken: false, ring: (() => { const r = glow('#c9a7ff', 2.6, 0.5); r.position.set(best.x, h(best.x, best.z) + 1, best.z); w.scene.add(r); return r })()})
@@ -565,8 +568,19 @@ function useSpot(s) {
     case 'trampoline': world.kitty.cheer(); player.vy = 9; return
     default:
       if (s.id.startsWith('panels')) {
-        if (save.base.dust > 0.12) return
+        if (save.base.dust > 0.12) {
+          save.base.dust = Math.max(0, save.base.dust - 0.12)
+          burst(s.x + 2, player.y + 1.5, s.z, '#d9a882', 24)
+          audio.console()
+          return hud.toast(lang === 'bn' ? `🧹 প্যানেল পরিষ্কার! ধুলো: ${Math.round(save.base.dust * 100)}%` : `🧹 Panels brushed! Dust: ${Math.round(save.base.dust * 100)}%`, 'good')
+        }
         return say(lang === 'bn' ? `প্যানেল পরিষ্কার আছে। ধুলো: ${Math.round(save.base.dust * 100)}%` : `The panels are clean enough. Dust: ${Math.round(save.base.dust * 100)}%`)
+      }
+      if (s.id === 'breakers') {
+        const on = save.base.breakers !== false
+        return hud.info(s.label[lang], lang === 'bn'
+          ? `${on ? 'সব ৬টা ব্রেকার চালু আছে।' : 'ব্রেকার বন্ধ!'} ব্রেকার হঠাৎ বেশি বিদ্যুৎ এলে লাইন বন্ধ করে দেয়, যাতে যন্ত্র পুড়ে না যায়।`
+          : `${on ? 'All 6 breakers are ON.' : 'The breakers are OFF!'} A breaker cuts the power if too much flows at once, so the machines don't burn out.`)
       }
       if (fact) return hud.info(s.label[lang], fact[lang], fact.source)
       return hud.info(s.label[lang], '')
@@ -690,12 +704,14 @@ function leaveRover() {
 const tmpV = new THREE.Vector3()
 const envGround = new THREE.Color(), sunDir = new THREE.Vector3(), earthDir = new THREE.Vector3()
 const fogColor = new THREE.Color()
+let autoDrops = 0
+let maxDt = 0.05 // (automated tests raise this so slow test machines still move at real speed)
 let fpsAvg = 1 / 60, fpsClock = 0, downgraded = false, clockCache = null, clockTimer = 0, earthCache = earthFromMars(new Date())
 
 function frame(now) {
   requestAnimationFrame(frame)
   if (!world) return
-  const dt = Math.min(0.05, (now - last) / 1000)
+  const dt = Math.min(maxDt, (now - last) / 1000)
   last = now
   if (document.hidden) return
   resize()
@@ -832,7 +848,7 @@ function frame(now) {
     site: site.id, clock: clockCache, hours: gameHours, base: save.base, colonySol: (save.sols ?? 0) + 1,
     objectives: w.objectives, alert: alert ? {id: alert.phase === 'cleanup' ? 'dustStormCleanup' : alert.id, phase: alert.phase, good: director.EVENTS[alert.id].good} : null,
     prompt, marker: started && !photo ? markerFor(goal) : null, emergency: save.base.emergency,
-    drone: player.mode === 'drone' ? w.drone.state : null, showDrone: !!w.drone, showRover: player.mode === 'drive',
+    drone: player.mode === 'drone' ? w.drone.state : null, showDrone: !!w.drone, mode: player.mode,
   })
   // --- render
   if (look) look.render(performance.now() / 1000)
@@ -840,21 +856,33 @@ function frame(now) {
   // --- performance: drop quality once if the device struggles
   fpsAvg = lerp(fpsAvg, dt, 0.05)
   fpsClock += dt
-  if (fpsClock > 4 && fpsAvg > 1 / 26 && !downgraded && save.settings.quality !== 'low') {
-    downgraded = true
+  // (steps down twice if needed: high, then medium, then low; a quality picked in the menu is kept)
+  if (fpsClock > 5 && fpsAvg > 1 / 26 && !downgraded && save.settings.quality !== 'low') {
     save.settings.quality = save.settings.quality === 'high' ? 'medium' : 'low'
+    autoDrops = (autoDrops ?? 0) + 1
+    if (autoDrops >= 2 || save.settings.quality === 'low') downgraded = true
+    fpsClock = 0
+    fpsAvg = 1 / 40
     applyQuality()
+    persist()
   }
   saveTimer += dt
   if (saveTimer > 5 && started) {
     saveTimer = 0
-    save.hours = gameHours
-    save.skill = dir?.skill ?? 1
-    save.history = dir?.history ?? []
-    if (w.home && player.mode === 'walk') save.player = {x: player.x, z: player.z, yaw: player.yaw}
-    persist()
+    saveProgress()
   }
 }
+function saveProgress() {
+  if (!started || !world) return
+  save.hours = gameHours
+  save.skill = dir?.skill ?? 1
+  save.history = dir?.history ?? []
+  if (world.home && player.mode === 'walk') save.player = {x: player.x, z: player.z, yaw: player.yaw}
+  persist()
+}
+// also save when the tab is closed or hidden, so nothing is lost
+addEventListener('pagehide', saveProgress)
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveProgress() })
 
 const spotKey = s => `${s.id}-${s.event?.uid ?? ''}-${s.collectible ? world.collectibles.indexOf(s.collectible) : ''}`
 
@@ -885,13 +913,24 @@ function handlePress(p) {
 function onSetting(k, v) {
   if (k === 'language') {
     lang = lang === 'bn' ? 'en' : 'bn'
-    try { localStorage.setItem('astro-kitty-profile-v1', JSON.stringify({...profile, language: lang})) } catch {}
+    try { const now = JSON.parse(localStorage.getItem('astro-kitty-profile-v1') || '{}'); localStorage.setItem('astro-kitty-profile-v1', JSON.stringify({...now, language: lang})) } catch {}
     hud.relabel()
     return
   }
   save.settings[k] = v
   if (k === 'sound') { audio.setEnabled(v); saveSound(v) }
-  if (k === 'quality') { downgraded = true; buildWorld(world.site.id) }
+  if (k === 'quality') {
+    // keep Kitty where she is, fetch the realistic textures if they are needed now, then rebuild
+    downgraded = true
+    if (world.home && player.mode === 'walk') save.player = {x: player.x, z: player.z, yaw: player.yaw}
+    const keep = world.home ? null : {x: player.x, z: player.z, yaw: player.yaw}
+    hud.fade(true)
+    loadRealism(renderer, {quality: v}).finally(() => {
+      buildWorld(world.site.id)
+      if (keep) { player.x = keep.x; player.z = keep.z; player.yaw = keep.yaw; player.y = world.groundAt(keep.x, keep.z) }
+      hud.fade(false)
+    })
+  }
   persist()
 }
 
@@ -938,7 +977,7 @@ function updatePlayer(dt, inp, reduced) {
   player.x = fixed.x
   player.z = fixed.z
   if (moved > 0.002) player.heading = dampAngle(player.heading, Math.atan2(-player.vx, -player.vz), 10, dt)
-  if (moved > 0.01 && player.lookIdle > 1.5 && !region) player.yaw = dampAngle(player.yaw, player.heading, 1.2, dt)
+  if (moved > 0.01 && player.lookIdle > 1.5 && !region && my > 0.3 && Math.abs(mx) < my * 1.2) player.yaw = dampAngle(player.yaw, player.heading, 1.2, dt)
   // cave: once you climb down into the pit you can walk into the lava tube
   if (w.site.cave) {
     const c = w.site.cave
@@ -1204,7 +1243,12 @@ function updateCamera(dt, inp, reduced) {
   // keep the camera out of walls when outside
   if (!region && !player.underground && w.collider) {
     const f = w.collider.raycast(target.x, target.z, camPos.x, camPos.z)
-    if (f < 1) camPos.lerpVectors(target, camPos, Math.max(0.25, f - 0.05))
+    // a wall between Kitty and the camera: slide the camera in close and lift it over the wall
+    if (f < 1) {
+      const keep = Math.max(0.06, f - 0.08)
+      camPos.lerpVectors(target, camPos, keep)
+      camPos.y += (1 - keep) * Math.max(3, dist * 0.7)
+    }
   }
   const ground = w.terrainHeight(camPos.x, camPos.z) + 0.6
   if (!player.underground) camPos.y = Math.max(camPos.y, ground)
@@ -1281,4 +1325,7 @@ window.__colony = {
   setHours(h) { gameHours = h },
   setQuality(q) { save.settings.quality = q; downgraded = true; applyQuality() }, trigger(id) { const e = director.start(dir, id, Math.random, {leakModules: ['greenhouse']}); e.phase = 'active'; eventStarted(e); return e },
   teleport(x, z) { player.x = x; player.z = z; player.y = world.groundAt(x, z) },
+  // for the automated play-tests
+  spots: () => currentSpots(), nearest: () => nearestSpot(), press: p => handlePress(p), hud, get started() { return started }, get region() { return region },
+  set maxDt(v) { maxDt = v },
 }

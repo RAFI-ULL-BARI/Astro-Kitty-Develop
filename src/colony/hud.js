@@ -28,15 +28,30 @@ export function makeHud(root, getLang) {
       <div class="cx-toasts" aria-live="polite"></div>
       <div class="cx-dhrubo" hidden>${robotPortrait}<p></p></div>
       <div class="cx-controls">
-        <div class="cx-stick" data-stick><span></span></div>
+        <div class="cx-left">
+          <div class="cx-stick" data-stick role="group" data-aria="move">
+            <i class="cx-arrow up" aria-hidden="true">▲</i><i class="cx-arrow right" aria-hidden="true">▶</i><i class="cx-arrow down" aria-hidden="true">▼</i><i class="cx-arrow left" aria-hidden="true">◀</i><span></span>
+          </div>
+          <div class="cx-look">
+            <button data-hold="lookLeft" data-sound="none" data-aria="lookLeft">⟲</button>
+            <button data-hold="lookRight" data-sound="none" data-aria="lookRight">⟳</button>
+            <button data-press="zoomIn" data-aria="zoomIn">＋</button>
+            <button data-press="zoomOut" data-aria="zoomOut">－</button>
+          </div>
+        </div>
         <div class="cx-buttons">
+          <div class="cx-col">
+            <button data-press="jump" data-walk>⤴<small data-label="jump"></small></button>
+            <button data-press="run" data-walk aria-pressed="false">🏃<small data-label="run"></small></button>
+            <button data-hold="up" data-fly data-sound="none" hidden>⬆<small data-label="flyUp"></small></button>
+            <button data-hold="down" data-fly data-sound="none" hidden>⬇<small data-label="flyDown"></small></button>
+            <button data-press="rover" data-rover hidden>🚪<small data-label="exitRover"></small></button>
+          </div>
           <button data-press="act" class="cx-big">✋<small data-label="act"></small></button>
-          <button data-press="jump">⤴<small data-label="jump"></small></button>
-          <button data-press="drone" data-drone hidden>🚁<small data-label="drone"></small></button>
-          <button data-press="rover" data-rover hidden>🛞</button>
         </div>
       </div>
       <nav class="cx-menu">
+        <button data-press="drone" data-drone hidden>🚁 <span data-label="drone"></span></button>
         <button data-press="map">🪐 <span data-label="map"></span></button>
         <button data-press="build">🏗️ <span data-label="build"></span></button>
         <button data-press="photo">📷 <span data-label="photo"></span></button>
@@ -50,10 +65,12 @@ export function makeHud(root, getLang) {
   const $ = s => root.querySelector(s)
   const panel = $('.cx-panel'), card = $('.cx-card')
   const lastTank = {}
+  let lastMode = null, lastShowDrone = null
   let dhruboTimer = 0
 
   function relabel() {
     root.querySelectorAll('[data-label]').forEach(el => { el.textContent = t(el.dataset.label) })
+    root.querySelectorAll('[data-aria]').forEach(el => { el.setAttribute('aria-label', t(el.dataset.aria)); el.title = t(el.dataset.aria) })
   }
   relabel()
 
@@ -86,7 +103,7 @@ export function makeHud(root, getLang) {
     t, toast, relabel, closePanel,
     get panelOpen() { return !panel.hidden },
     setOnClose(fn) { onClose = fn },
-    update({site, clock, hours, base, colonySol, objectives, alert, prompt, marker, emergency, drone, showDrone, showRover}) {
+    update({site, clock, hours, base, colonySol, objectives, alert, prompt, marker, emergency, drone, showDrone, mode = 'walk'}) {
       $('[data-site]').textContent = SITES[site].name[L()]
       const night = hours < 6 || hours > 18.5
       const season = SEASON[L()][clock.northernSeason]
@@ -150,8 +167,15 @@ export function makeHud(root, getLang) {
       const d = $('.cx-drone')
       d.hidden = !drone
       if (drone) d.querySelector('i').style.width = `${Math.round(drone.battery * 100)}%`
-      root.querySelector('[data-drone]').hidden = !showDrone
-      root.querySelector('[data-rover]').hidden = !showRover
+      // the right buttons for walking, driving or flying
+      if (lastMode !== mode || lastShowDrone !== showDrone) {
+        lastMode = mode
+        lastShowDrone = showDrone
+        root.querySelector('[data-drone]').hidden = !showDrone || mode === 'drive'
+        root.querySelector('[data-rover]').hidden = mode !== 'drive'
+        root.querySelectorAll('[data-walk]').forEach(b => { b.hidden = mode !== 'walk' })
+        root.querySelectorAll('[data-fly]').forEach(b => { b.hidden = mode !== 'drone' })
+      }
     },
     say(text, seconds = 6) {
       const box = $('.cx-dhrubo')

@@ -845,9 +845,13 @@ export function makeInteriors(scene, placed, {marsTexture} = {}) {
   const out = {spots: [], colliders: [], segs: [], waypoints: {}, anchors: {leak: {}}}
   const list = []
   for (const m of placed) {
-    const make = {hub, greenhouse, power, life, garage, lab, greenhouse2: (mm, o) => greenhouse(mm, o, true), observatory, playroom}[m.type]
+    // (each builder gets only its own options: the big greenhouse must never be built as the small one)
+    const make = {
+      hub, greenhouse: (mm, o) => greenhouse(mm, o, false), power, life, garage, lab: (mm, o) => lab(mm, o, marsTexture),
+      greenhouse2: (mm, o) => greenhouse(mm, o, true), observatory, playroom,
+    }[m.type]
     if (!make) continue
-    const entry = make(m, out, marsTexture)
+    const entry = make(m, out)
     scene.add(entry.group)
     list.push({id: m.id, m, ...entry})
   }
